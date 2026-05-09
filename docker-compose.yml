@@ -1,0 +1,47 @@
+services:
+  glue-spark:
+    image: amazon/aws-glue-libs:glue_libs_4.0.0_image_01
+    container_name: glue-spark
+    ports:
+      - "8888:8888"
+      - "4040:4040"
+    environment:
+      - DISABLE_SSL=true
+      - AWS_ACCESS_KEY_ID=minio
+      - AWS_SECRET_ACCESS_KEY=minio123
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_REGION=us-east-1
+      - PYSPARK_SUBMIT_ARGS=--jars /home/glue_user/workspace/hudi_migration_workspace/jars/hudi-spark3.3-bundle_2.12-0.14.1.jar pyspark-shell
+      - CONFIG_DB_HOST=postgres
+      - CONFIG_DB_PORT=5432
+      - CONFIG_DB_NAME=meta_ads_gold
+      - CONFIG_DB_USER=pipeline_user
+      - CONFIG_DB_PASSWORD=pipeline_pass
+    volumes:
+      - .:/home/glue_user/workspace/
+    command: /home/glue_user/jupyter/jupyter_start.sh
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minio
+      - MINIO_ROOT_PASSWORD=minio123
+    command: server /data --console-address ":9001"
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    ports:
+      - "5434:5432"
+    environment:
+      - POSTGRES_USER=pipeline_user
+      - POSTGRES_PASSWORD=pipeline_pass
+      - POSTGRES_DB=meta_ads_gold
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./sql/init_gold_schema.sql:/docker-entrypoint-initdb.d/init_gold_schema.sql
+
+volumes:
+  postgres-data:
